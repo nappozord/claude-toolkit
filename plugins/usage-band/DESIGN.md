@@ -77,6 +77,10 @@ always visible, so they can decide on the spot whether to start a big task, comp
   proportional font fits more than the column count they report, so a cutoff fired in a VS Code panel
   that had room (0.6.2 and before). There each usage row is a wrapping row (`flexWrap="wrap"`) and moves
   its session reading under the bar only when that row really does not fit.
+  Every fixed cell has `minWidth` equal to its `width` and `flexShrink={0}`, and so does each whole
+  reading: in a narrow VS Code panel (0.7.0) the row squeezed the right-hand reading and its label cell,
+  and `Session:` / `Tokens:` wrapped under their icons. Now a row that does not fit wraps; it never
+  squeezes a reading.
 - **Context (row 1, left):** percentage of the context window in use, a progress bar, and the tokens in the
   window over the window size (`420k / 1M`).
 - **5-hour and week (rows 2 and 3, left):** the 5-hour window's percentage, progress bar and time until it resets

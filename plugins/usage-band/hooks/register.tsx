@@ -322,9 +322,18 @@ export const register: Register = on => {
     const Gap = () => <Rule pad={SEP_PAD} />
     const HeaderGap = () => <Rule pad={HEADER_PAD} />
 
-    // A fixed-width cell, so the same column lines up on every row whatever the label or value.
+    // A fixed-width cell, so the same column lines up on every row whatever the label or value. Cells and
+    // whole readings never shrink: squeezed by a narrow row (VS Code), a label wrapped under its icon.
+    // A row that does not fit wraps its session reading under the bar instead.
     const Cell = ({ width, right, children }: { width: number; right?: boolean; children: RenderChildren }) => (
-      <Box flexDirection="row" alignItems="center" width={width} justifyContent={right ? 'flex-end' : 'flex-start'}>
+      <Box
+        flexDirection="row"
+        alignItems="center"
+        width={width}
+        minWidth={width}
+        flexShrink={0}
+        justifyContent={right ? 'flex-end' : 'flex-start'}
+      >
         {children}
       </Box>
     )
@@ -340,7 +349,7 @@ export const register: Register = on => {
       const color = value === undefined ? 'subtle' : level(value)
 
       return (
-        <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
+        <Box key={`${name}-reading`} flexDirection="row" alignItems="center" flexShrink={0}>
           <Cell width={labelCells}>
             <Icon name={icon} emoji={emoji} />
             <Label>{`${label}:`}</Label>
@@ -371,7 +380,7 @@ export const register: Register = on => {
     const SessionReading = ({ name, icon, emoji, label, children }: {
       name: string; icon: IconName; emoji: string; label: string; children: RenderChildren
     }) => (
-      <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
+      <Box key={`${name}-reading`} flexDirection="row" alignItems="center" flexShrink={0}>
         <Cell width={sessionLabelCells}>
           <Icon name={icon} emoji={emoji} />
           <Label>{`${label}:`}</Label>
@@ -384,7 +393,7 @@ export const register: Register = on => {
     const left = cacheLeft(t, now)
     const cache =
       left !== null && left <= 0 ? (
-        <Box key="cache-reading" flexDirection="row" alignItems="center">
+        <Box key="cache-reading" flexDirection="row" alignItems="center" flexShrink={0}>
           <Cell width={sessionLabelCells}>
             <Icon name="cold" emoji="🧊" />
             <Text color="inactive">Cold</Text>

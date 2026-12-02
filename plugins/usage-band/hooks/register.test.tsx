@@ -393,6 +393,24 @@ test('labels, percentages and bars line up in columns across the three rows', as
   }
 })
 
+test('cells and readings never shrink, so a squeezed row wraps instead of breaking a label', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  answerUsage(on, FULL)
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(band(surface))
+    const tree = await ui.drawn()
+    for (const name of ['context', 'five', 'week', 'cache', 'session', 'tokens']) {
+      const reading = byKey(tree, `${name}-reading`)
+      expect(reading?.props.flexShrink).toBe(0)
+      for (const cell of sizedBoxes(reading)) {
+        expect([cell.props.flexShrink, cell.props.minWidth]).toEqual([0, cell.props.width])
+      }
+    }
+    await ui.unmount()
+  }
+})
+
 test('the cache timer starts when the answer arrives, not when a retried request began', async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   answerUsage(on, EMPTY)
