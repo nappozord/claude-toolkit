@@ -49,15 +49,15 @@ const band = (surface: (typeof SURFACES)[number], hasSurvey = false) => ({
   },
 }) as const
 
-const GIT_DIRS_MAIN = '/repo/.git\n/repo/.git\n'
-const GIT_DIRS_WORKTREE = '/repo/.git/worktrees/wt\n/repo/.git\n'
+const GIT_DIRS_MAIN = '/Users/me/repos/my-app/.git\n/Users/me/repos/my-app/.git\n'
+const GIT_DIRS_WORKTREE = '/Users/me/repos/my-app/.git/worktrees/wt\n/Users/me/repos/my-app/.git\n'
 
 /**
  * A repository as the test's git sees it; null = not a repository.
  * `branch` null = detached HEAD; `upstream` null = no upstream; `counts` = `git rev-list --left-right
  * --count @{upstream}...HEAD` output ("behind\tahead").
  */
-type Repo = { branch: string | null; upstream: string | null; counts: string; dirs: string } | null
+type Repo = { branch: string | null; upstream: string | null; counts: string; dirs: string; toplevel?: string } | null
 
 const MAIN: Repo = { branch: 'main', upstream: 'origin/main', counts: '1\t2\n', dirs: GIT_DIRS_MAIN }
 
@@ -68,6 +68,10 @@ const gitAnswer = (repo: Repo, argv: string[]): { exitCode: number; stdout: stri
   if (argv.includes('rev-list')) return repo.upstream ? { exitCode: 0, stdout: repo.counts } : { exitCode: 128, stdout: '' }
   if (argv.some(a => a.includes('@{upstream}'))) return repo.upstream ? { exitCode: 0, stdout: `${repo.upstream}\n` } : { exitCode: 128, stdout: '' }
   if (argv.includes('--git-dir')) return { exitCode: 0, stdout: repo.dirs }
+  // The working tree's top: given, else the folder holding the shared .git.
+  if (argv.includes('--show-toplevel')) {
+    return { exitCode: 0, stdout: `${repo.toplevel ?? repo.dirs.trim().split('\n')[1]!.replace(/[\\/]\.git$/, '')}\n` }
+  }
   return { exitCode: 129, stdout: '' } // a command the band should not run
 }
 
@@ -145,16 +149,16 @@ test('draws three rows from the usage figures', async ($, on) => {
     const ui = await $.ui.mount(band(surface))
     const text = async (re: RegExp) => (await ui.find({ type: 'Text', text: re }))?.text
 
-    expect(await text(/Context/)).toBe('Context')
+    expect(await text(/Context/)).toBe('Context:')
     expect(await text(/42%/)).toBe('42%')
     expect(await text(/\/ 1M/)).toBe('420k / 1M')
-    expect(await text(/5-hour/)).toBe('5-hour')
+    expect(await text(/5-hour/)).toBe('5-hour:')
     expect(await text(/63%/)).toBe('63%')
     expect(await text(/1h52m/)).toBe('↻ 1h52m')
-    expect(await text(/Week/)).toBe('Week')
+    expect(await text(/Week/)).toBe('Week:')
     expect(await text(/28%/)).toBe('28%')
     expect(await text(/09:00/)).toBe('↻ Thu 09:00')
-    expect(await text(/Session/)).toBe('Session')
+    expect(await text(/Session/)).toBe('Session:')
     expect(await text(/^2h07m$/)).toBe('2h07m')
     await ui.unmount()
   }
@@ -191,8 +195,8 @@ test('shows dashes before any reading', async ($, on) => {
     const text = async (re: RegExp) => (await ui.find({ type: 'Text', text: re }))?.text
 
     expect(await text(/\/ 1M/)).toBe('— / 1M')
-    expect(await text(/Cache/)).toBe('Cache')
-    expect(await allText(ui)).toContain('Tokens 0')
+    expect(await text(/Cache/)).toBe('Cache:')
+    expect(await allText(ui)).toContain('Tokens: 0')
     expect(await text(/%/)).toBe(undefined)
     await ui.unmount()
   }
@@ -207,8 +211,8 @@ test('a main-thread step warms the cache and counts tokens without cache reads',
     const ui = await $.ui.mount(band(surface))
     const text = async (re: RegExp) => (await ui.find({ type: 'Text', text: re }))?.text
 
-    expect(await allText(ui)).toContain('Tokens 1k')
-    expect(await text(/Cache/)).toBe('Cache')
+    expect(await allText(ui)).toContain('Tokens: 1k')
+    expect(await text(/Cache/)).toBe('Cache:')
     expect(await text(/^1h00m$/)).toBe('1h00m')
     await ui.unmount()
   }
@@ -220,8 +224,8 @@ test('a subagent step counts tokens but leaves the cache timer alone', async ($,
   await runStep($, on, USAGE, 'a1')
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 1k')
-  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache')
+  expect(await allText(ui)).toContain('Tokens: 1k')
+  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache:')
   expect(await ui.find({ type: 'Text', text: /^\d+[smhd]/ })).toBe(undefined)
   await ui.unmount()
 })
@@ -243,8 +247,8 @@ test('a step with no usage changes nothing', async ($, on) => {
   await runStep($, on, null)
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 0')
-  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache')
+  expect(await allText(ui)).toContain('Tokens: 0')
+  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache:')
   expect(await ui.find({ type: 'Text', text: /^\d+[smhd]/ })).toBe(undefined)
   await ui.unmount()
 })
@@ -285,8 +289,8 @@ test('/clear starts the tally over', async ($, on) => {
   await $.session.end({ reason: 'clear', sessionId: 's1', resume: {} as any })
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 0')
-  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache')
+  expect(await allText(ui)).toContain('Tokens: 0')
+  expect((await ui.find({ type: 'Text', text: /Cache/ }))?.text).toBe('Cache:')
   expect(await ui.find({ type: 'Text', text: /^\d+[smhd]/ })).toBe(undefined)
   await ui.unmount()
 })
@@ -298,7 +302,7 @@ test('leaving the session keeps the tally', async ($, on) => {
   await $.session.end({ reason: 'prompt_input_exit', sessionId: 's1', resume: {} as any })
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 1k')
+  expect(await allText(ui)).toContain('Tokens: 1k')
   await ui.unmount()
 })
 
@@ -356,7 +360,7 @@ test('each bar row carries a session reading on its right; narrow, those get a r
     const narrowTree = await narrow.drawn()
     expect(byKey(narrowTree, 'usage-row-0')).toBe(undefined)
     expect(byKey(narrowTree, 'session-row')?.props.flexDirection).toBe('row')
-    expect(await allText(narrow)).toContain('Cache —    │    ⏱️ Session')
+    expect(await allText(narrow)).toContain('Cache: —    │    ⏱️ Session')
     await narrow.unmount()
   }
 })
@@ -371,12 +375,12 @@ test('labels, percentages and bars line up in columns across the three rows', as
     const tree = await ui.drawn()
     for (const name of ['context', 'five', 'week']) {
       const cells = sizedBoxes(byKey(tree, `${name}-reading`))
-      expect(cells.map(c => [c.props.width, c.props.justifyContent])).toEqual([[10, 'flex-start'], [4, 'flex-start']])
+      expect(cells.map(c => [c.props.width, c.props.justifyContent])).toEqual([[11, 'flex-start'], [4, 'flex-start']])
     }
     for (const name of ['cache', 'session', 'tokens']) {
-      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => c.props.width)).toEqual([10, 5])
+      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => [c.props.width, c.props.justifyContent])).toEqual([[11, 'flex-start'], [6, 'flex-end']])
     }
-    expect(await allText(ui)).toMatch(/⏳ 5-hour — ▰{10}/)
+    expect(await allText(ui)).toMatch(/⏳ 5-hour: — ▰{10}/)
     await ui.unmount()
   }
 })
@@ -432,7 +436,7 @@ test('the week reading has a calendar', async ($, on) => {
   for (const bodyColumns of [120, 50]) {
     const target = band('desktop')
     const ui = await $.ui.mount({ ...target, props: { ...target.props, bodyColumns } })
-    expect((await ui.find({ type: 'Text', text: /Week/ }))?.text).toBe('Week')
+    expect((await ui.find({ type: 'Text', text: /Week/ }))?.text).toBe('Week:')
     await ui.unmount()
   }
 })
@@ -456,7 +460,7 @@ test('the cache countdown turns yellow at 20 minutes and red at 10', async ($, o
   expect(await colourOf('10m')).toBe('error')
 })
 
-test('Cache and Session are dim labels like Context', async ($, on) => {
+test('Cache: and Session are dim labels like Context', async ($, on) => {
   mock.clock(on, { now: NOW })
   answerUsage(on, FULL)
 
@@ -604,8 +608,8 @@ test('the right column reads Cache, Session, then Tokens with a dim label', asyn
 
   for (const surface of SURFACES) {
     const ui = await $.ui.mount(band(surface))
-    expect(await allText(ui)).toMatch(/Cache .*Session .*Tokens 0$/)
-    expect((await ui.find({ type: 'Text', text: /^Tokens$/ }))?.props.dimColor).toBe(true)
+    expect(await allText(ui)).toMatch(/Cache: .*Session: .*Tokens: 0$/)
+    expect((await ui.find({ type: 'Text', text: /^Tokens:$/ }))?.props.dimColor).toBe(true)
     await ui.unmount()
   }
 })
@@ -621,12 +625,12 @@ test('the top row shows the workspace and, in the corner, price, prompts and mod
 
     expect(words).toContain('📁 my-app')
     expect(words).toContain('🌿 main ↑2 ↓1')
-    expect(words).toContain('💬 Prompts 12  │  💵 Cost $1.84')
+    expect(words).toContain('💬 Prompts: 12  │  💵 Cost: $1.84')
     expect(words).not.toContain('≈')
     expect(words).not.toContain('Model')
     expect(words).not.toContain('🌳')
     expect(words.indexOf('📁')).toBeLessThan(words.indexOf('🧠'))
-    for (const label of ['Prompts ', 'Cost ']) {
+    for (const label of ['Prompts: ', 'Cost: ']) {
       expect((await ui.find({ type: 'Text', text: label }))?.props.dimColor).toBe(true)
     }
     await ui.unmount()
@@ -635,11 +639,15 @@ test('the top row shows the workspace and, in the corner, price, prompts and mod
 
 test('a worktree is marked with a tree', async ($, on) => {
   mock.clock(on, { now: NOW })
-  answerUsage(on, FULL, { cwd: '/repo/wt', git: () => ({ ...MAIN, dirs: GIT_DIRS_WORKTREE }) })
+  answerUsage(on, FULL, {
+    cwd: '/Users/me/repos/my-app/.claude/worktrees/wt',
+    git: () => ({ ...MAIN, dirs: GIT_DIRS_WORKTREE, toplevel: '/Users/me/repos/my-app/.claude/worktrees/wt' }),
+  })
   await startSession($)
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('📁 wt 🌳')
+  // The repository's name, not the worktree's folder.
+  expect(await allText(ui)).toContain('📁 my-app 🌳')
   await ui.unmount()
 })
 
@@ -663,7 +671,7 @@ test('no cost ledger hides the price', async ($, on) => {
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
   expect(words).not.toContain('💵')
-  expect(words).toContain('💬 Prompts 12')
+  expect(words).toContain('💬 Prompts: 12')
   expect(words).not.toContain('│  💵')
   await ui.unmount()
 })
@@ -742,7 +750,7 @@ test('dividers are vertical rules in the top row; the usage rows are columns, no
     const ui = await $.ui.mount(band(surface))
     const words = await allText(ui)
     expect(words).toContain('📁 my-app  │  🌿 main ↑2 ↓1')
-    expect(words).toContain('💬 Prompts 12  │  💵 Cost $1.84')
+    expect(words).toContain('💬 Prompts: 12  │  💵 Cost: $1.84')
     expect(words).not.toContain('↻ 1h52m    │')
     expect(words).not.toContain('·')
     await ui.unmount()
@@ -781,7 +789,7 @@ test('the context bar runs straight into its token count, with no divider', asyn
   answerUsage(on, FULL)
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toMatch(/🧠 Context 42% ▰{10}  420k \/ 1M/)
+  expect(await allText(ui)).toMatch(/🧠 Context: 42% ▰{10}  420k \/ 1M/)
   await ui.unmount()
 })
 
@@ -843,8 +851,8 @@ test('limits remembered from an earlier session show before the first reply', as
 
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
-  expect(words).toContain('5-hour 63%')
-  expect(words).toContain('Week 28%')
+  expect(words).toContain('5-hour: 63%')
+  expect(words).toContain('Week: 28%')
   expect(words).toContain('↻ 1h52m')
   await ui.unmount()
 })
@@ -857,7 +865,7 @@ test('a remembered window whose reset has passed reads 0%', async ($, on) => {
   await startSession($)
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('5-hour 0%')
+  expect(await allText(ui)).toContain('5-hour: 0%')
   await ui.unmount()
 })
 
@@ -869,7 +877,7 @@ test('live limits win over remembered ones and are remembered for the next sessi
   await $.session.measure({ context: live.context, rateLimits: live.rateLimits, changed: ['rateLimits'] })
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('5-hour 70%')
+  expect(await allText(ui)).toContain('5-hour: 70%')
   await ui.unmount()
   expect(store.get('limits')).toEqual({ at: NOW, rateLimits: live.rateLimits })
 })
@@ -895,8 +903,8 @@ test('resuming a saved session shows its tokens and a still-warm cache', async (
 
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
-  expect(words).toContain('Tokens 254k')
-  expect(words).toContain('Cache 40m')
+  expect(words).toContain('Tokens: 254k')
+  expect(words).toContain('Cache: 40m')
   await ui.unmount()
 })
 
@@ -910,7 +918,7 @@ test('resuming a saved session whose cache has expired shows cold', async ($, on
 
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
-  expect(words).toContain('Tokens 9k')
+  expect(words).toContain('Tokens: 9k')
   expect(words).toContain('🧊 Cold')
   await ui.unmount()
 })
@@ -922,8 +930,8 @@ test('a damaged saved entry is ignored', async ($, on) => {
 
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
-  expect(words).toContain('Tokens 0')
-  expect(words).toContain('5-hour —')
+  expect(words).toContain('Tokens: 0')
+  expect(words).toContain('5-hour: —')
   await ui.unmount()
 })
 
@@ -955,7 +963,7 @@ test('/clear starts the new conversation from zero and saves under its new id', 
   await $.session.end({ reason: 'clear', sessionId: 'first', resume: {} as any })
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 0')
+  expect(await allText(ui)).toContain('Tokens: 0')
   await ui.unmount()
   expect((store.get('session:first') as any)?.tally.tokens).toBe(1_150)
 })
@@ -973,18 +981,34 @@ test('an in-process resume restores the resumed session', async ($, on) => {
   await $.session.end({ reason: 'resume', sessionId: 'current', resume: {} as any })
 
   const ui = await $.ui.mount(band('desktop'))
-  expect(await allText(ui)).toContain('Tokens 77k')
+  expect(await allText(ui)).toContain('Tokens: 77k')
   await ui.unmount()
 })
 
-test('on Windows the folder is the last folder of the path, not the whole path', async ($, on) => {
+test('the folder is the repository, even from a folder inside it', async ($, on) => {
   mock.clock(on, { now: NOW })
-  answerUsage(on, FULL, { cwd: 'C:\\Users\\me\\repos\\my-app' })
+  answerUsage(on, FULL, { cwd: '/Users/me/repos/my-app/android' })
   await startSession($)
 
   const ui = await $.ui.mount(band('desktop'))
   const words = await allText(ui)
   expect(words).toContain('📁 my-app')
-  expect(words).not.toContain('C:\\')
+  expect(words).not.toContain('android')
+  await ui.unmount()
+})
+
+test('on Windows the folder is the repository name, not the whole path or a subfolder', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  answerUsage(on, FULL, {
+    cwd: 'C:\\Users\\me\\repos\\my-app\\android',
+    git: () => ({ ...MAIN, dirs: 'C:/Users/me/repos/my-app/.git\r\nC:/Users/me/repos/my-app/.git\r\n' }),
+  })
+  await startSession($)
+
+  const ui = await $.ui.mount(band('desktop'))
+  const words = await allText(ui)
+  expect(words).toContain('📁 my-app')
+  expect(words).not.toContain('C:')
+  expect(words).not.toContain('android')
   await ui.unmount()
 })

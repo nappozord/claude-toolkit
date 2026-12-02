@@ -169,3 +169,19 @@ export const rememberedLimits = (limits: readonly RememberedLimit[], now: number
  * either separator, since a session on Windows reports backslash paths. A root ("/", "C:\") is kept as is.
  */
 export const folderName = (path: string): string => path.split(/[\\/]+/).filter(Boolean).pop() ?? path
+
+/**
+ * The repository's name, whatever folder inside it the session is in (a build may move it to `android/`):
+ * the folder holding the shared `.git` (so a worktree names its repository too), else the top of the
+ * working tree (a submodule, whose git data lives in its parent's `.git/modules`), else the session's
+ * folder (not a repository).
+ */
+export const repoName = (commonDir: string | undefined, toplevel: string | undefined, cwd: string): string => {
+  const parts = commonDir?.split(/[\\/]+/).filter(Boolean) ?? []
+
+  if (parts.length >= 2 && parts[parts.length - 1] === '.git') {
+    return parts[parts.length - 2]!
+  }
+
+  return folderName(toplevel || cwd)
+}

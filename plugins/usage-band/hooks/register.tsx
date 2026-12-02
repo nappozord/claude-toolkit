@@ -6,7 +6,7 @@ import {
   asSavedSession,
   asStoredLimits,
   branchLabel,
-  folderName,
+  repoName,
   cacheLeft,
   cacheLevel,
   cacheTtlOf,
@@ -86,7 +86,6 @@ const GIT_TIMEOUT_MS = 5_000
 /** Reads the folder and git state into `workspace`; drawing only ever reads that. */
 const refreshWorkspace = async ($: EngineInterface): Promise<void> => {
   const cwd = await $.session.cwd()
-  const folder = folderName(cwd)
   // The band opens git in whatever folder a session starts in, so it asks git only about its records
   // (HEAD, refs, commits) and never runs `status`, `diff` or anything else that refreshes the index:
   // those can run programs a repository's own config names (fsmonitor, clean filters). fsmonitor is
@@ -107,16 +106,17 @@ const refreshWorkspace = async ($: EngineInterface): Promise<void> => {
       return null
     }
   }
-  const [dirs, head, upstream] = await Promise.all([
+  const [dirs, toplevel, head, upstream] = await Promise.all([
     git('rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'),
+    git('rev-parse', '--show-toplevel'),
     git('symbolic-ref', '--short', '-q', 'HEAD'),
     git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'),
   ])
   const counts = upstream === null ? null : await git('rev-list', '--left-right', '--count', '@{upstream}...HEAD')
-  const [gitDir, commonDir] = (dirs ?? '').trim().split('\n')
+  const [gitDir, commonDir] = (dirs ?? '').trim().split(/\r?\n/)
 
   await update($, workspace, () => ({
-    folder,
+    folder: repoName(commonDir, toplevel?.trim(), cwd),
     isWorktree: gitDir !== undefined && commonDir !== undefined && gitDir !== commonDir,
     // Not a repository (or git unreadable): no branch. A detached HEAD has no symbolic ref.
     git:
@@ -136,14 +136,14 @@ const BAR_CELLS = 10
 const BAR_GLYPH = '▰'
 /** Below this many cells a bar row and a session reading no longer fit side by side: the session readings get their own row. */
 const NARROW_COLUMNS = 64
-/** Icon and label of a bar row ("🧠 Context", the longest), so the percentages start in one column. */
-const LABEL_CELLS = 10
+/** Icon and label of a bar row ("🧠 Context:", the longest), so the percentages start in one column. */
+const LABEL_CELLS = 11
 /** The percentage ("100%"), left-aligned one space after the label, so the bars start in one column. */
 const PERCENT_CELLS = 4
-/** Icon and label of a session reading ("⏱️ Session", the longest), so their values start in one column. */
-const SESSION_LABEL_CELLS = 10
-/** A session reading's value ("1h52m", the usual longest), left-aligned: little room left after it. */
-const SESSION_VALUE_CELLS = 5
+/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column. */
+const SESSION_LABEL_CELLS = 11
+/** A session reading's value, right-aligned so every value ends at the band's right edge ("14h22m", the longest). */
+const SESSION_VALUE_CELLS = 6
 const SEP_PAD = '    '
 /** The top row (workspace, prompts, cost) is denser: a tighter divider. */
 const HEADER_PAD = '  '
@@ -311,8 +311,8 @@ export const register: Register = on => {
     const HeaderGap = () => <Rule pad={HEADER_PAD} />
 
     // A fixed-width cell, so the same column lines up on every row whatever the label or value.
-    const Cell = ({ width, children }: { width: number; children: RenderChildren }) => (
-      <Box flexDirection="row" alignItems="center" width={width} justifyContent="flex-start">
+    const Cell = ({ width, right, children }: { width: number; right?: boolean; children: RenderChildren }) => (
+      <Box flexDirection="row" alignItems="center" width={width} justifyContent={right ? 'flex-end' : 'flex-start'}>
         {children}
       </Box>
     )
@@ -331,7 +331,7 @@ export const register: Register = on => {
         <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
           <Cell width={LABEL_CELLS}>
             <Icon name={icon} emoji={emoji} />
-            <Label>{label}</Label>
+            <Label>{`${label}:`}</Label>
           </Cell>
           <Text> </Text>
           <Cell width={PERCENT_CELLS}>
@@ -354,18 +354,18 @@ export const register: Register = on => {
     const untilReset = (iso: string | undefined) =>
       iso === undefined || Number.isNaN(Date.parse(iso)) ? '—' : duration(Date.parse(iso) - now)
 
-    // The session readings: icon and label in a fixed cell, one space, then the value in a fixed cell,
-    // so they line up as a column and every reading is the same width.
+    // The session readings: icon and label in a fixed cell, one space, then the value right-aligned in a
+    // fixed cell: labels line up on the left, values end together at the band's right edge.
     const SessionReading = ({ name, icon, emoji, label, children }: {
       name: string; icon: IconName; emoji: string; label: string; children: RenderChildren
     }) => (
       <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
         <Cell width={SESSION_LABEL_CELLS}>
           <Icon name={icon} emoji={emoji} />
-          <Label>{label}</Label>
+          <Label>{`${label}:`}</Label>
         </Cell>
         <Text> </Text>
-        <Cell width={SESSION_VALUE_CELLS}>{children}</Cell>
+        <Cell width={SESSION_VALUE_CELLS} right>{children}</Cell>
       </Box>
     )
 
@@ -419,20 +419,23 @@ export const register: Register = on => {
           </Box>
           <Box flexDirection="row" alignItems="center">
             <Icon name="prompts" emoji="💬" />
-            <Label>Prompts </Label>
+            <Label>Prompts: </Label>
             <Text>{String(turns)}</Text>
             {cost ? <HeaderGap /> : null}
             {cost ? <Icon name="cost" emoji="💵" /> : null}
-            {cost ? <Label>Cost </Label> : null}
+            {cost ? <Label>Cost: </Label> : null}
             {cost ? <Text>{price(cost.usd)}</Text> : null}
           </Box>
         </Box>
-        {/* The terminal's columns are exact; graphical surfaces draw a markdown rule full width. */}
-        {e.surface === 'terminal' ? (
-          <Text dimColor>{'─'.repeat(e.props.bodyColumns)}</Text>
-        ) : (
-          <Markdown text="---" dimColor />
-        )}
+        {/* The terminal's columns are exact; graphical surfaces draw a markdown rule full width. A small
+            margin above and below (the `sm` step: some space on desktop, none in the terminal). */}
+        <Box key="divider" flexDirection="column" marginY="sm">
+          {e.surface === 'terminal' ? (
+            <Text dimColor>{'─'.repeat(e.props.bodyColumns)}</Text>
+          ) : (
+            <Markdown text="---" dimColor />
+          )}
+        </Box>
         {/* Each row: a bar reading left, a session reading pinned right. Narrow, the session readings
             move to a fourth row of their own. */}
         {isNarrow ? (

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { asSavedSession, folderName, asStoredLimits, branchLabel, isExpired, rememberedLimits, cacheLevel, filledCells, parseCounts, price, cacheLeft, cacheTtlOf, compactTokens, duration, level, resetMoment } from './format'
+import { asSavedSession, folderName, repoName, asStoredLimits, branchLabel, isExpired, rememberedLimits, cacheLevel, filledCells, parseCounts, price, cacheLeft, cacheTtlOf, compactTokens, duration, level, resetMoment } from './format'
 
 const usage = (extra: object) => ({
   input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0,
@@ -142,4 +142,13 @@ test('folderName takes the last folder of a path, with either separator', async 
   expect(folderName('C:/Users/me/repos/my-app')).toBe('my-app')
   expect(folderName('C:\\')).toBe('C:')
   expect(folderName('/')).toBe('/')
+})
+
+test('repoName is the folder holding the shared .git, else the working tree top, else the folder', async () => {
+  expect(repoName('/Users/me/repos/my-app/.git', '/Users/me/repos/my-app', '/Users/me/repos/my-app/android')).toBe('my-app')
+  expect(repoName('/Users/me/repos/my-app/.git', '/Users/me/wt', '/Users/me/wt')).toBe('my-app')
+  expect(repoName('C:/Users/me/repos/my-app/.git', undefined, 'C:\\Users\\me\\repos\\my-app\\android')).toBe('my-app')
+  expect(repoName('/super/.git/modules/lib', '/super/lib', '/super/lib/src')).toBe('lib')
+  expect(repoName(undefined, undefined, '/tmp/scratch')).toBe('scratch')
+  expect(repoName('', '', '/tmp/scratch')).toBe('scratch')
 })

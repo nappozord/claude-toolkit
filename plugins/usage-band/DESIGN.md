@@ -13,15 +13,21 @@ always visible, so they can decide on the spot whether to start a big task, comp
 ## What it shows
 
 ```
-📁 my-app  │  🌿 main ↑2 ↓0                        💬 Prompts 12  │  💵 Cost $1.84
+📁 my-app  │  🌿 main ↑2 ↓0                      💬 Prompts: 12  │  💵 Cost: $1.84
 ──────────────────────────────────────────────────────────────────────────────────────────────
-🧠 Context 42%  ▰▰▰▰▱▱▱▱▱▱  420k / 1M                      🔥 Cache   38m
-⏳ 5-hour  63%  ▰▰▰▰▰▰▱▱▱▱  ↻ 1h52m                        ⏱️ Session 2h07m
-📅 Week    28%  ▰▰▰▱▱▱▱▱▱▱  ↻ Thu 09:00                    🪙 Tokens  184k
+🧠 Context: 42%  ▰▰▰▰▱▱▱▱▱▱  420k / 1M                🔥 Cache:      38m
+⏳ 5-hour:  63%  ▰▰▰▰▰▰▱▱▱▱  ↻ 1h52m                  ⏱️ Session: 14h22m
+📅 Week:    28%  ▰▰▰▱▱▱▱▱▱▱  ↻ Thu 09:00              🪙 Tokens:    184k
 ```
 
 - **Top row — workspace (left) and session (right corner):**
-  - **📁 folder:** the session's working directory's name (the last folder of its path, split on `/` or `\` so Windows paths work too); `🌳` after it when the session runs in a git
+  - **📁 folder:** the repository's name, not the folder the session happens to be in: a build that moves
+    the session into `android/` must not rename the band. It is the folder holding the shared `.git`
+    (from `--git-common-dir`, so a worktree shows its repository's name too), else the top of the
+    working tree (`--show-toplevel`: a submodule, whose git data sits in its parent's `.git/modules`),
+    else, outside a repository, the session's folder. Names are split on `/` or `\`, so Windows paths
+    work too (`repoName` and `folderName` in `format.ts`). Before 0.6.0 it was the session folder's name,
+    which on Windows followed the session into subfolders. `🌳` after it when the session runs in a git
     worktree (its git dir differs from the common git dir), so it is clear it is not the main checkout.
   - **🌿 branch:** the current branch (`detached` on a detached HEAD), then `↑N ↓M` (commits not pushed /
     commits on the remote not pulled) when either is non-zero, `✓` when in sync, `(not pushed)` when the
@@ -37,7 +43,9 @@ always visible, so they can decide on the spot whether to start a big task, comp
   - The top row is one wrapping row with `space-between`: the corner group sits at the right edge and
     wraps under the workspace only when the two really do not fit. No column threshold is used,
     because the desktop app reports fewer columns than its proportional font actually fits.
-  - A dim full-width line divides this row from the usage rows. In the terminal it is a `─` line
+  - A dim full-width line divides this row from the usage rows, with a small margin above and below
+    (`marginY="sm"`: some space on desktop, none in the terminal, where a blank row would cost too much).
+    In the terminal it is a `─` line
     exactly `bodyColumns` long. On graphical surfaces it is a markdown rule (`Markdown` with `---`),
     which the app draws full width and vertically centred with no characters to count. Tried and
     dropped there: a `─` line sized to `bodyColumns` (the desktop font is wider, so it wrapped onto a
@@ -47,13 +55,14 @@ always visible, so they can decide on the spot whether to start a big task, comp
 - **Usage rows — a grid of three rows.** Each row has a bar reading on the left and a session reading
   pinned to the right edge (`space-between`): context with the cache, 5-hour with the session time, week
   with the tokens. The three bars sit one under the other, and every column lines up across the rows
-  because each is a fixed-width cell (widths in cells): icon and label (10, just wide enough for
-  `🧠 Context`), one space, percentage (4, left-aligned, so every value sits one space after the
+  because each is a fixed-width cell (widths in cells): icon and label (11, just wide enough for
+  `🧠 Context:`), one space, percentage (4, left-aligned, so every value sits one space after the
   longest label), one space, the 10-cell bar, two spaces, the detail. On the right, each session reading
-  is icon and label (10), one space, value (5, left-aligned): every reading is the same width, so the
-  labels and the values each start in one column, with at most a couple of cells left after a short
-  value. 0.5.0 had wider cells (11 for labels with a trailing space, percentages right-aligned, the right
-  reading 18 wide), which left visible gaps between label and value and after the right-hand values. A bar row with no reading yet shows `—` in the
+  is icon and label (11, left-aligned), one space, value (6, **right-aligned**): the labels start in one
+  column and the values end together at the band's right edge, so a long value such as `14h22m` fits
+  and a short one leaves no room after it. Earlier: 0.5.0 had wide cells (label then right-aligned
+  percentage, an 18-cell right reading) that left gaps; 0.5.1 left-aligned the right values in a 5-cell
+  cell, which `14h22m` overflowed. A bar row with no reading yet shows `—` in the
   percentage cell and an all-empty bar, so nothing shifts. There are no dividers in these rows: the
   columns do that job. Before (≤ 0.4.1) the bars were spread over three rows of different shape
   (context alone, 5-hour and week side by side, the session readings on their own row) and did not line up.
@@ -73,7 +82,7 @@ always visible, so they can decide on the spot whether to start a big task, comp
   - **cache:** countdown until the prompt cache expires, counted from when the last main-thread request
     was answered (the first chunk of the reply, so a retry backoff does not count) plus its cache lifetime (5 min or 1 h, read from the request's cache write; a request that
     only read the cache keeps the previous lifetime; unknown → 5 min). Subagent requests never move it
-    (their cache is their own). Shows `🧊 Cold` once it lapses, `🔥 Cache —` before any request.
+    (their cache is their own). Shows `🧊 Cold` once it lapses, `🔥 Cache: —` before any request.
   - **session tokens:** input + output + cache-write tokens of every model step (main thread and subagents),
     *excluding cache reads* (they re-count the whole conversation on every request and would inflate the
     number into the millions). Counts survive compaction, unlike the context reading. The engine has no ready-made
@@ -121,7 +130,7 @@ always visible, so they can decide on the spot whether to start a big task, comp
   (credited there and in the README); each icon's SVG is built from one path and a style, nothing else.
   Before: colour emoji (busier, uneven against plain text symbols like `◐`/`❄`), then grey outlines.
   The `↻` before a reset time is a value marker, not a label icon, and stays a plain symbol.
-- Labels are capitalised words, each after its icon: `Context`, `5-hour`, `Week`, `Cache`, `Session`, `Tokens`, `Prompts`, `Cost` (dim, so values stand
+- Labels are capitalised words ending in a colon, each after its icon: `Context:`, `5-hour:`, `Week:`, `Cache:`, `Session:`, `Tokens:`, `Prompts:`, `Cost:` (dim, so values stand
   out); readings side by side in the top row are split by a **vertical rule** with two spaces each side
   (the narrow fourth session row uses four). The usage rows have none: they are aligned columns. On graphical surfaces the rule is a thin Svg line (1 px wide, 16 px tall, dim grey
   `#5A5A5E`, `#B4B2A9` in light mode); in the terminal it is the `│` character (it was a `·` dot before). A percentage is followed by one space and its bar; a bar by two spaces, then what belongs to it: the
@@ -151,8 +160,9 @@ always visible, so they can decide on the spot whether to start a big task, comp
 - Redraws when the engine reports changed usage figures, after each turn, and on a 30-second tick so
   countdowns and the session timer keep moving.
 - Git is read (5 s timeout each) at session start, after every `Bash` tool call (git commands and
-  branch switches run there) and on the 30-second tick, with four record-only commands:
-  `rev-parse --path-format=absolute --git-dir --git-common-dir` (is it a repo, is it a worktree),
+  branch switches run there) and on the 30-second tick, with five record-only commands:
+  `rev-parse --path-format=absolute --git-dir --git-common-dir` (is it a repo, is it a worktree, and
+  the repository's name), `rev-parse --show-toplevel` (the name when the shared `.git` gives none),
   `symbolic-ref --short -q HEAD` (branch; failing = detached), `rev-parse --abbrev-ref
   --symbolic-full-name @{upstream}` (upstream; failing = not pushed) and, with an upstream,
   `rev-list --left-right --count @{upstream}...HEAD` (behind / ahead). The result is kept in session

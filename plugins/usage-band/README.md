@@ -4,16 +4,16 @@ A Claude Code mod that keeps your workspace and your usage in view: a band above
 desktop app and the terminal.
 
 ```
-📁 my-app  │  🌿 main ↑2 ↓0                        💬 Prompts 12  │  💵 Cost $1.84
+📁 my-app  │  🌿 main ↑2 ↓0                      💬 Prompts: 12  │  💵 Cost: $1.84
 ──────────────────────────────────────────────────────────────────────────────────────────────
-🧠 Context 42%  ▰▰▰▰▱▱▱▱▱▱  420k / 1M                      🔥 Cache   38m
-⏳ 5-hour  63%  ▰▰▰▰▰▰▱▱▱▱  ↻ 1h52m                        ⏱️ Session 2h07m
-📅 Week    28%  ▰▰▰▱▱▱▱▱▱▱  ↻ Thu 16:00                    🪙 Tokens  184k
+🧠 Context: 42%  ▰▰▰▰▱▱▱▱▱▱  420k / 1M                🔥 Cache:      38m
+⏳ 5-hour:  63%  ▰▰▰▰▰▰▱▱▱▱  ↻ 1h52m                  ⏱️ Session: 14h22m
+📅 Week:    28%  ▰▰▰▱▱▱▱▱▱▱  ↻ Thu 16:00              🪙 Tokens:    184k
 ```
 
 | Reading | What it means |
 | --- | --- |
-| `📁` | The folder the session works in; `🌳` after it when that is a git worktree, not the main checkout. |
+| `📁` | The repository the session works in, even when Claude is in a folder inside it (say `android/` for a build); outside a repository, the session's folder. `🌳` after it when the session runs in a git worktree, not the main checkout. |
 | `🌿` | The current branch: `↑2 ↓0` = 2 commits not pushed, 0 on the remote not pulled; `✓` in sync; `(not pushed)` when the branch has no remote copy. Hidden outside a git repository. |
 | `💬 Prompts` | How many prompts you have sent this session. |
 | `💵 Cost` | The session's cost as Claude Code estimates it: an estimate, not a bill (a subscription is not billed per token). |
