@@ -136,12 +136,16 @@ const BAR_CELLS = 10
 const BAR_GLYPH = '▰'
 /** Below this many cells a bar row and a session reading no longer fit side by side: the session readings get their own row. */
 const NARROW_COLUMNS = 64
-/** Icon and label of a bar row ("🧠 Context:", the longest), so the percentages start in one column. */
-const LABEL_CELLS = 11
+/**
+ * Icon and label of a bar row ("🧠 Context:", the longest), so the percentages start in one column.
+ * The terminal counts exactly (11). The desktop app's font is proportional, so a label takes fewer cells
+ * than it has characters and an 11-cell slot left a wide gap: there the cell is 8. One space follows either way.
+ */
+const LABEL_CELLS = { terminal: 11, graphical: 8 }
 /** The percentage ("100%"), left-aligned one space after the label, so the bars start in one column. */
 const PERCENT_CELLS = 4
-/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column. */
-const SESSION_LABEL_CELLS = 11
+/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column; as above. */
+const SESSION_LABEL_CELLS = { terminal: 11, graphical: 8 }
 /** A session reading's value, right-aligned so every value ends at the band's right edge ("14h22m", the longest). */
 const SESSION_VALUE_CELLS = 6
 const SEP_PAD = '    '
@@ -284,6 +288,9 @@ export const register: Register = on => {
     const rateLimits: readonly SessionRateLimit[] =
       usage.rateLimits.length > 0 ? usage.rateLimits : rememberedLimits(remembered?.rateLimits ?? [], now)
     const isNarrow = e.props.bodyColumns < NARROW_COLUMNS
+    const isTerminal = e.surface === 'terminal'
+    const labelCells = isTerminal ? LABEL_CELLS.terminal : LABEL_CELLS.graphical
+    const sessionLabelCells = isTerminal ? SESSION_LABEL_CELLS.terminal : SESSION_LABEL_CELLS.graphical
 
     const Label = ({ children }: { children: string }) => <Text dimColor>{children}</Text>
     // A label's icon: a Material Symbols Svg where it can be drawn (its emoji as the alt text), else the emoji.
@@ -329,7 +336,7 @@ export const register: Register = on => {
 
       return (
         <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
-          <Cell width={LABEL_CELLS}>
+          <Cell width={labelCells}>
             <Icon name={icon} emoji={emoji} />
             <Label>{`${label}:`}</Label>
           </Cell>
@@ -360,7 +367,7 @@ export const register: Register = on => {
       name: string; icon: IconName; emoji: string; label: string; children: RenderChildren
     }) => (
       <Box key={`${name}-reading`} flexDirection="row" alignItems="center">
-        <Cell width={SESSION_LABEL_CELLS}>
+        <Cell width={sessionLabelCells}>
           <Icon name={icon} emoji={emoji} />
           <Label>{`${label}:`}</Label>
         </Cell>
@@ -373,7 +380,7 @@ export const register: Register = on => {
     const cache =
       left !== null && left <= 0 ? (
         <Box key="cache-reading" flexDirection="row" alignItems="center">
-          <Cell width={SESSION_LABEL_CELLS}>
+          <Cell width={sessionLabelCells}>
             <Icon name="cold" emoji="🧊" />
             <Text color="inactive">Cold</Text>
           </Cell>

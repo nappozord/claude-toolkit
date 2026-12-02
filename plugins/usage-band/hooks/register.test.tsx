@@ -370,15 +370,16 @@ test('labels, percentages and bars line up in columns across the three rows', as
   // The 5-hour window has no reading: its row still keeps every column in place.
   answerUsage(on, { ...FULL, rateLimits: FULL.rateLimits.filter(r => r.kind !== 'five_hour') })
 
-  for (const surface of SURFACES) {
+  // The terminal counts exactly; the desktop's proportional font needs fewer cells for the same label.
+  for (const [surface, label] of [['terminal', 11], ['desktop', 8]] as const) {
     const ui = await $.ui.mount(band(surface))
     const tree = await ui.drawn()
     for (const name of ['context', 'five', 'week']) {
       const cells = sizedBoxes(byKey(tree, `${name}-reading`))
-      expect(cells.map(c => [c.props.width, c.props.justifyContent])).toEqual([[11, 'flex-start'], [4, 'flex-start']])
+      expect(cells.map(c => [c.props.width, c.props.justifyContent])).toEqual([[label, 'flex-start'], [4, 'flex-start']])
     }
     for (const name of ['cache', 'session', 'tokens']) {
-      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => [c.props.width, c.props.justifyContent])).toEqual([[11, 'flex-start'], [6, 'flex-end']])
+      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => [c.props.width, c.props.justifyContent])).toEqual([[label, 'flex-start'], [6, 'flex-end']])
     }
     expect(await allText(ui)).toMatch(/⏳ 5-hour: — ▰{10}/)
     await ui.unmount()

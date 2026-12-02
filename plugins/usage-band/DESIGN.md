@@ -62,7 +62,11 @@ always visible, so they can decide on the spot whether to start a big task, comp
   column and the values end together at the band's right edge, so a long value such as `14h22m` fits
   and a short one leaves no room after it. Earlier: 0.5.0 had wide cells (label then right-aligned
   percentage, an 18-cell right reading) that left gaps; 0.5.1 left-aligned the right values in a 5-cell
-  cell, which `14h22m` overflowed. A bar row with no reading yet shows `—` in the
+  cell, which `14h22m` overflowed.
+  The label cells (both sides) are 11 in the terminal, which counts exactly, and **8 on graphical
+  surfaces**: the desktop app's font is proportional, so a label takes fewer cells than it has
+  characters, and 11 there left a wide gap between each label and its value (0.6.0). If a longer label
+  is ever added, check it still fits 8 on desktop. A bar row with no reading yet shows `—` in the
   percentage cell and an all-empty bar, so nothing shifts. There are no dividers in these rows: the
   columns do that job. Before (≤ 0.4.1) the bars were spread over three rows of different shape
   (context alone, 5-hour and week side by side, the session readings on their own row) and did not line up.
