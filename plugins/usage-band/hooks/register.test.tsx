@@ -34,7 +34,7 @@ const allText = async (ui: any) =>
     .map((el: any) => (el.type === 'Text' ? el.text : el.type === 'Svg' ? String(el.props.alt) : ''))
     .join('')
 
-const band = (surface: (typeof SURFACES)[number], hasSurvey = false) => ({
+const band = (surface: (typeof SURFACES)[number] | 'vscode', hasSurvey = false) => ({
   plugin: 'usage-band',
   surface,
   component: 'AbovePrompt',
@@ -378,7 +378,8 @@ test('labels, percentages and bars line up in columns across the three rows', as
   answerUsage(on, { ...FULL, rateLimits: FULL.rateLimits.filter(r => r.kind !== 'five_hour') })
 
   // The terminal counts exactly; the desktop's proportional font needs fewer cells for the same label.
-  for (const [surface, label, sessionLabel] of [['terminal', 11, 11], ['desktop', 9, 8]] as const) {
+  // VS Code's cells are narrower than the desktop app's: its session labels get one more.
+  for (const [surface, label, sessionLabel] of [['terminal', 11, 11], ['desktop', 9, 8], ['vscode', 9, 9]] as const) {
     const ui = await $.ui.mount(band(surface))
     const tree = await ui.drawn()
     for (const name of ['context', 'five', 'week']) {

@@ -149,8 +149,11 @@ const NARROW_COLUMNS = 64
 const LABEL_CELLS = { terminal: 11, graphical: 9 }
 /** The percentage ("100%"), left-aligned one space after the label, so the bars start in one column. */
 const PERCENT_CELLS = 4
-/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column; as above, 8 on desktop. */
-const SESSION_LABEL_CELLS = { terminal: 11, graphical: 8 }
+/**
+ * Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column; as above.
+ * 8 on desktop, whose cells are wider; VS Code's are narrower and 8 wrapped `Session:` under its icon there.
+ */
+const SESSION_LABEL_CELLS = { terminal: 11, desktop: 8, graphical: 9 }
 /** A session reading's value, right-aligned so every value ends at the band's right edge ("14h22m", the longest). */
 const SESSION_VALUE_CELLS = 6
 const SEP_PAD = '    '
@@ -295,7 +298,11 @@ export const register: Register = on => {
     const isTerminal = e.surface === 'terminal'
     const isNarrow = isTerminal && e.props.bodyColumns < NARROW_COLUMNS
     const labelCells = isTerminal ? LABEL_CELLS.terminal : LABEL_CELLS.graphical
-    const sessionLabelCells = isTerminal ? SESSION_LABEL_CELLS.terminal : SESSION_LABEL_CELLS.graphical
+    const sessionLabelCells = isTerminal
+      ? SESSION_LABEL_CELLS.terminal
+      : e.surface === 'desktop'
+        ? SESSION_LABEL_CELLS.desktop
+        : SESSION_LABEL_CELLS.graphical
 
     const Label = ({ children }: { children: string }) => <Text dimColor>{children}</Text>
     // A label's icon: a Material Symbols Svg where it can be drawn (its emoji as the alt text), else the emoji.

@@ -67,7 +67,9 @@ always visible, so they can decide on the spot whether to start a big task, comp
   the bar rows and 8 for the session readings**: the desktop app's font is proportional, so a label
   takes fewer cells than it has characters, and 11 there left a wide gap between each label and its
   value (0.6.0); 8 on the bar rows then read as cramped against the percentage (0.6.1), so they got one
-  back. If a longer label is ever added, check it still fits on desktop. A bar row with no reading yet shows `—` in the
+  back. VS Code's cells are narrower than the desktop app's: there the session-reading label cells are 9
+  too (8 wrapped `Session:` and `Tokens:` under their icons, 0.7.1 and before). If a longer label is ever
+  added, check it still fits on desktop and in VS Code. A bar row with no reading yet shows `—` in the
   percentage cell and an all-empty bar, so nothing shifts. There are no dividers in these rows: the
   columns do that job. Before (≤ 0.4.1) the bars were spread over three rows of different shape
   (context alone, 5-hour and week side by side, the session readings on their own row) and did not line up.
