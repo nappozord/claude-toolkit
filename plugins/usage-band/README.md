@@ -34,8 +34,8 @@ The band keeps a small file under `~/.claude/plugins/store/` with those last rea
 session's token count and cache timer, for 30 days. It stays on your machine and is removed with the
 plugin.
 
-Prompts and cost sit in the top-right corner and wrap under the folder and branch only when the
-window is too narrow for both. Below it the three bars sit one under the other with their labels,
+Prompts and cost sit in the top-right corner; the top row always stays on one line, so when the
+window is too narrow for everything, the cost is left out. Below it the three bars sit one under the other with their labels,
 percentages and bars in aligned columns, and the cache, session time and tokens down the right side;
 in a terminal under 64 columns those three move to a row of their own, and in the desktop app or
 VS Code each one drops under its bar only when the panel is really too narrow. The band steps aside

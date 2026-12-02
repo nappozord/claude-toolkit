@@ -721,21 +721,26 @@ test('a divider line spans the band under the top row', async ($, on) => {
   await desk.unmount()
 })
 
-test('the corner group sits on the right and wraps under the workspace only when it must', async ($, on) => {
+test('the header stays one line: the corner clips Cost away when it does not fit', async ($, on) => {
   mock.clock(on, { now: NOW })
-  answerUsage(on, FULL)
+  answerUsage(on, { ...FULL, cost: { usd: 1.8449 } })
   await startSession($)
 
   for (const surface of SURFACES) {
-    for (const bodyColumns of [120, 80]) {
-      const target = band(surface)
-      const ui = await $.ui.mount({ ...target, props: { ...target.props, bodyColumns } })
-      const top = await ui.find({ type: 'Box', key: 'top' })
-      expect(top?.props.flexDirection).toBe('row')
-      expect(top?.props.flexWrap).toBe('wrap')
-      expect(top?.props.justifyContent).toBe('space-between')
-      await ui.unmount()
-    }
+    const ui = await $.ui.mount(band(surface))
+    const tree = await ui.drawn()
+    const top = byKey(tree, 'top')
+    expect([top?.props.flexDirection, top?.props.flexWrap, top?.props.justifyContent]).toEqual(['row', undefined, 'space-between'])
+    // The corner is a one-row wrapping group that hides its overflow; Prompts comes first, so Cost,
+    // with its divider, is what wraps out of sight.
+    const corner = byKey(top, 'corner')
+    expect([corner?.props.flexWrap, corner?.props.height, corner?.props.overflow, corner?.props.minWidth])
+      .toEqual(['wrap', 1, 'hidden', 0])
+    expect(corner?.children.map((c: any) => c.props.key)).toEqual(['prompts', 'cost'])
+    const cost = byKey(corner, 'cost')
+    expect(cost?.props.flexShrink).toBe(0)
+    expect(JSON.stringify(cost)).toContain('│')
+    await ui.unmount()
   }
 })
 

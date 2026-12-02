@@ -40,9 +40,13 @@ always visible, so they can decide on the spot whether to start a big task, comp
       token). Hidden where the host keeps no ledger.
   - The model is deliberately not shown (the owner removed it).
   - Folder and branch carry an icon only: their values say what they are.
-  - The top row is one wrapping row with `space-between`: the corner group sits at the right edge and
-    wraps under the workspace only when the two really do not fit. No column threshold is used,
-    because the desktop app reports fewer columns than its proportional font actually fits.
+  - The top row is always one line, with `space-between`: workspace left, corner right. When the two do
+    not fit, **Cost is dropped** (the owner's choice; before 0.8.0 the whole corner wrapped under the
+    workspace). Nothing is measured, because the desktop app reports fewer columns than its proportional
+    font actually fits: the corner is a wrapping row exactly one row tall with `overflow="hidden"`,
+    `minWidth={0}` so it may shrink, holding Prompts then Cost (Cost's divider inside its own item). Short
+    of room, Cost wraps to the corner's second row, which is clipped, and Prompts stays. In a very narrow
+    window Prompts goes the same way; the workspace never shrinks.
   - A dim full-width line divides this row from the usage rows, with a small margin above and below
     (`marginY="sm"`: some space on desktop, none in the terminal, where a blank row would cost too much).
     In the terminal it is a `─` line

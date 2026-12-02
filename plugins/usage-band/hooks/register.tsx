@@ -437,22 +437,42 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {/* Workspace left, session corner right; the corner wraps under only when it does not fit. */}
-        <Box key="top" flexDirection="row" flexWrap="wrap" justifyContent="space-between">
-          <Box flexDirection="row" alignItems="center">
+        {/* One line, always. The corner is a wrapping group one row tall that clips what overflows: when
+            the header does not fit, Cost (its own item, divider included) wraps to the group's second
+            row and is clipped away, leaving Prompts. No width is measured: the desktop font is
+            proportional, so only the layout knows what fits. */}
+        <Box key="top" flexDirection="row" justifyContent="space-between">
+          <Box flexDirection="row" alignItems="center" flexShrink={0}>
             {ws ? <Icon name="folder" emoji="📁" /> : null}
             {ws ? <Text>{ws.isWorktree ? `${ws.folder} 🌳` : ws.folder}</Text> : null}
             {ws?.git ? <HeaderGap /> : null}
             {ws?.git ? <Icon name="branch" emoji="🌿" /> : null}
             {ws?.git ? <Text>{branchLabel(ws.git)}</Text> : null}
           </Box>
-          <Box flexDirection="row" alignItems="center">
-            <Icon name="prompts" emoji="💬" />
-            <Label>Prompts: </Label>
-            <Text>{String(turns)}</Text>
-            {cost ? <HeaderGap /> : null}
-            {cost ? <Icon name="cost" emoji="💵" /> : null}
-            {cost ? <Label>Cost: </Label> : null}
-            {cost ? <Text>{price(cost.usd)}</Text> : null}
+          <Box
+            key="corner"
+            flexDirection="row"
+            flexWrap="wrap"
+            justifyContent="flex-end"
+            alignItems="center"
+            height={1}
+            overflow="hidden"
+            flexShrink={1}
+            minWidth={0}
+          >
+            <Box key="prompts" flexDirection="row" alignItems="center" flexShrink={0}>
+              <Icon name="prompts" emoji="💬" />
+              <Label>Prompts: </Label>
+              <Text>{String(turns)}</Text>
+            </Box>
+            {cost ? (
+              <Box key="cost" flexDirection="row" alignItems="center" flexShrink={0}>
+                <HeaderGap />
+                <Icon name="cost" emoji="💵" />
+                <Label>Cost: </Label>
+                <Text>{price(cost.usd)}</Text>
+              </Box>
+            ) : null}
           </Box>
         </Box>
         {/* The terminal's columns are exact; graphical surfaces draw a markdown rule full width. A small
