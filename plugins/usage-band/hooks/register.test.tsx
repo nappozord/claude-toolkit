@@ -338,7 +338,7 @@ const sizedBoxes = (node: any): any[] => [
   ...(node?.children ?? []).flatMap(sizedBoxes),
 ]
 
-test('each bar row carries a session reading on its right; narrow, those get a row of their own', async ($, on) => {
+test('each bar row carries a session reading on its right; in a narrow terminal those get a row of their own', async ($, on) => {
   mock.clock(on, { now: NOW })
   answerUsage(on, FULL)
 
@@ -349,6 +349,7 @@ test('each bar row carries a session reading on its right; narrow, those get a r
       const row = byKey(tree, `usage-row-${i}`)
       expect(row?.props.flexDirection).toBe('row')
       expect(row?.props.justifyContent).toBe('space-between')
+      expect(row?.props.flexWrap).toBe(surface === 'terminal' ? 'nowrap' : 'wrap')
       expect(byKey(row, `${bar}-reading`)).not.toBe(undefined)
       expect(byKey(row, `${reading}-reading`)).not.toBe(undefined)
     }
@@ -358,9 +359,15 @@ test('each bar row carries a session reading on its right; narrow, those get a r
     const target = band(surface)
     const narrow = await $.ui.mount({ ...target, props: { ...target.props, bodyColumns: 50 } })
     const narrowTree = await narrow.drawn()
-    expect(byKey(narrowTree, 'usage-row-0')).toBe(undefined)
-    expect(byKey(narrowTree, 'session-row')?.props.flexDirection).toBe('row')
-    expect(await allText(narrow)).toContain('Cache: —    │    ⏱️ Session')
+    if (surface === 'terminal') {
+      expect(byKey(narrowTree, 'usage-row-0')).toBe(undefined)
+      expect(byKey(narrowTree, 'session-row')?.props.flexDirection).toBe('row')
+      expect(await allText(narrow)).toContain('Cache: —    │    ⏱️ Session')
+    } else {
+      // A graphical surface's column count undersells its proportional font: no cutoff, the rows wrap.
+      expect(byKey(narrowTree, 'session-row')).toBe(undefined)
+      expect(byKey(narrowTree, 'usage-row-0')?.props.flexWrap).toBe('wrap')
+    }
     await narrow.unmount()
   }
 })

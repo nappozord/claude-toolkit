@@ -134,7 +134,11 @@ const refreshWorkspace = async ($: EngineInterface): Promise<void> => {
 const TICK_MS = 30_000
 const BAR_CELLS = 10
 const BAR_GLYPH = '▰'
-/** Below this many cells a bar row and a session reading no longer fit side by side: the session readings get their own row. */
+/**
+ * In the terminal, below this many cells a bar row and a session reading no longer fit side by side: the
+ * session readings get their own row. Graphical surfaces use no cutoff (their proportional font fits more
+ * than the columns they report): each usage row wraps its session reading under the bar only when it must.
+ */
 const NARROW_COLUMNS = 64
 /**
  * Icon and label of a bar row ("🧠 Context:", the longest), so the percentages start in one column.
@@ -288,8 +292,8 @@ export const register: Register = on => {
     // This session's own readings once it has them; before its first reply, the last known ones.
     const rateLimits: readonly SessionRateLimit[] =
       usage.rateLimits.length > 0 ? usage.rateLimits : rememberedLimits(remembered?.rateLimits ?? [], now)
-    const isNarrow = e.props.bodyColumns < NARROW_COLUMNS
     const isTerminal = e.surface === 'terminal'
+    const isNarrow = isTerminal && e.props.bodyColumns < NARROW_COLUMNS
     const labelCells = isTerminal ? LABEL_CELLS.terminal : LABEL_CELLS.graphical
     const sessionLabelCells = isTerminal ? SESSION_LABEL_CELLS.terminal : SESSION_LABEL_CELLS.graphical
 
@@ -444,8 +448,8 @@ export const register: Register = on => {
             <Markdown text="---" dimColor />
           )}
         </Box>
-        {/* Each row: a bar reading left, a session reading pinned right. Narrow, the session readings
-            move to a fourth row of their own. */}
+        {/* Each row: a bar reading left, a session reading pinned right. In a narrow terminal the session
+            readings move to a fourth row of their own; elsewhere a row wraps its reading only if it must. */}
         {isNarrow ? (
           <Box key="usage" flexDirection="column">
             {bars}
@@ -460,7 +464,13 @@ export const register: Register = on => {
         ) : (
           <Box key="usage" flexDirection="column">
             {bars.map((bar, i) => (
-              <Box key={`usage-row-${i}`} flexDirection="row" alignItems="center" justifyContent="space-between">
+              <Box
+                key={`usage-row-${i}`}
+                flexDirection="row"
+                flexWrap={isTerminal ? 'nowrap' : 'wrap'}
+                alignItems="center"
+                justifyContent="space-between"
+              >
                 {bar}
                 {sessionReadings[i]}
               </Box>

@@ -71,8 +71,12 @@ always visible, so they can decide on the spot whether to start a big task, comp
   percentage cell and an all-empty bar, so nothing shifts. There are no dividers in these rows: the
   columns do that job. Before (≤ 0.4.1) the bars were spread over three rows of different shape
   (context alone, 5-hour and week side by side, the session readings on their own row) and did not line up.
-  When the band is narrower than 64 cells a bar row and a session reading no longer fit side by side:
-  the three session readings move to a fourth row of their own, split by vertical rules.
+  In the terminal, when the band is narrower than 64 cells a bar row and a session reading no longer fit
+  side by side: the three session readings move to a fourth row of their own, split by vertical rules.
+  Graphical surfaces (desktop, VS Code) use no cutoff, for the same reason as the top row: their
+  proportional font fits more than the column count they report, so a cutoff fired in a VS Code panel
+  that had room (0.6.2 and before). There each usage row is a wrapping row (`flexWrap="wrap"`) and moves
+  its session reading under the bar only when that row really does not fit.
 - **Context (row 1, left):** percentage of the context window in use, a progress bar, and the tokens in the
   window over the window size (`420k / 1M`).
 - **5-hour and week (rows 2 and 3, left):** the 5-hour window's percentage, progress bar and time until it resets

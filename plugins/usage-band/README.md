@@ -37,7 +37,8 @@ plugin.
 Prompts and cost sit in the top-right corner and wrap under the folder and branch only when the
 window is too narrow for both. Below it the three bars sit one under the other with their labels,
 percentages and bars in aligned columns, and the cache, session time and tokens down the right side;
-under 64 columns those three move to a row of their own. The band steps aside
+in a terminal under 64 columns those three move to a row of their own, and in the desktop app or
+VS Code each one drops under its bar only when the panel is really too narrow. The band steps aside
 while a survey uses that spot, and you can collapse it with the `[-]` next to it.
 
 It redraws whenever Claude Code reports new usage figures and every 30 seconds. Git is read when the
