@@ -139,12 +139,13 @@ const NARROW_COLUMNS = 64
 /**
  * Icon and label of a bar row ("🧠 Context:", the longest), so the percentages start in one column.
  * The terminal counts exactly (11). The desktop app's font is proportional, so a label takes fewer cells
- * than it has characters and an 11-cell slot left a wide gap: there the cell is 8. One space follows either way.
+ * than it has characters and an 11-cell slot left a wide gap: there the cell is 9 (8 read as cramped
+ * against the percentage). One space follows either way.
  */
-const LABEL_CELLS = { terminal: 11, graphical: 8 }
+const LABEL_CELLS = { terminal: 11, graphical: 9 }
 /** The percentage ("100%"), left-aligned one space after the label, so the bars start in one column. */
 const PERCENT_CELLS = 4
-/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column; as above. */
+/** Icon and label of a session reading ("⏱️ Session:", the longest), so they line up as a column; as above, 8 on desktop. */
 const SESSION_LABEL_CELLS = { terminal: 11, graphical: 8 }
 /** A session reading's value, right-aligned so every value ends at the band's right edge ("14h22m", the longest). */
 const SESSION_VALUE_CELLS = 6

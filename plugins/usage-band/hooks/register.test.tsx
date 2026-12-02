@@ -371,7 +371,7 @@ test('labels, percentages and bars line up in columns across the three rows', as
   answerUsage(on, { ...FULL, rateLimits: FULL.rateLimits.filter(r => r.kind !== 'five_hour') })
 
   // The terminal counts exactly; the desktop's proportional font needs fewer cells for the same label.
-  for (const [surface, label] of [['terminal', 11], ['desktop', 8]] as const) {
+  for (const [surface, label, sessionLabel] of [['terminal', 11, 11], ['desktop', 9, 8]] as const) {
     const ui = await $.ui.mount(band(surface))
     const tree = await ui.drawn()
     for (const name of ['context', 'five', 'week']) {
@@ -379,7 +379,7 @@ test('labels, percentages and bars line up in columns across the three rows', as
       expect(cells.map(c => [c.props.width, c.props.justifyContent])).toEqual([[label, 'flex-start'], [4, 'flex-start']])
     }
     for (const name of ['cache', 'session', 'tokens']) {
-      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => [c.props.width, c.props.justifyContent])).toEqual([[label, 'flex-start'], [6, 'flex-end']])
+      expect(sizedBoxes(byKey(tree, `${name}-reading`)).map(c => [c.props.width, c.props.justifyContent])).toEqual([[sessionLabel, 'flex-start'], [6, 'flex-end']])
     }
     expect(await allText(ui)).toMatch(/⏳ 5-hour: — ▰{10}/)
     await ui.unmount()
